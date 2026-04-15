@@ -7,3 +7,7 @@
 **Vulnerability:** The `/api/auth/register` endpoint allowed mass assignment by accepting the `role` field directly from the user request payload. A malicious actor could easily provide `"role": "admin"` during registration and grant themselves immediate administrative access.
 **Learning:** Destructuring request bodies without explicit field picking/omitting can lead to privilege escalation if sensitive columns (like role, permissions, status) are included in the SQL `INSERT` or `UPDATE` statements.
 **Prevention:** Never blindly pass user-controlled input into database models. Always filter or strictly define which fields can be updated by the client. For roles and status, hardcode defaults during initial insertion.
+## 2025-02-15 - Missing Authorization on Admin Views Endpoint
+**Vulnerability:** The `/api/view/keluarga-lengkap` endpoint, which exposes complete family data and is intended for admins, lacked the `isAdmin` authentication middleware.
+**Learning:** Endpoints that are conceptually grouped as "Admin" might accidentally omit the middleware if not explicitly applied to each route.
+**Prevention:** Always verify that every sensitive route definition explicitly includes the required authorization middleware (`isAdmin`) rather than assuming it is covered by a global or grouped middleware.
