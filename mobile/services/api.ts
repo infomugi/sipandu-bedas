@@ -1,5 +1,4 @@
 import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BASE_URL } from '../constants/api';
 import { useAuthStore } from '../store/auth.store';
 
@@ -13,8 +12,11 @@ export const api = axios.create({
 
 // Request Interceptor (Inject Token)
 api.interceptors.request.use(
-  async (config) => {
-    const token = await AsyncStorage.getItem('token');
+  (config) => {
+    // ⚡ BOLT: Performance Optimization
+    // Fetch token synchronously from in-memory Zustand store instead of asynchronous AsyncStorage
+    // Impact: Removes unnecessary I/O bottleneck, reducing latency on every API request
+    const token = useAuthStore.getState().token;
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
