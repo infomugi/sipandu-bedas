@@ -135,9 +135,10 @@ app.get('/api/dashboard', async (req, res) => {
             pool.query('SELECT COUNT(*) FROM kunjungan_posyandu WHERE kader_id=$1 AND bulan=$2 AND tahun=$3 AND deleted_at IS NULL', [kader_id, bulan, tahun]),
             pool.query('SELECT COUNT(*) FROM pengajuan_spm WHERE kader_id=$1 AND status=\'menunggu_validasi_desa\' AND deleted_at IS NULL', [kader_id]),
             pool.query(
-                `SELECT jenis_spm, COUNT(*) AS total FROM pengajuan_spm
-                 WHERE kader_id=$1 AND EXTRACT(MONTH FROM created_at)=$2 AND EXTRACT(YEAR FROM created_at)=$3 AND deleted_at IS NULL
-                 GROUP BY jenis_spm`, [kader_id, bulan, tahun]
+                `-- ⚡ Bolt Optimization: Replace EXTRACT() with sargable date range to allow index usage
+                 SELECT jenis_spm, COUNT(*) AS total FROM pengajuan_spm
+                 WHERE kader_id=$1 AND created_at >= $2::date AND created_at < ($2::date + INTERVAL '1 month') AND deleted_at IS NULL
+                 GROUP BY jenis_spm`, [kader_id, `${tahun}-${String(bulan).padStart(2, '0')}-01`]
             )
         ]);
 
