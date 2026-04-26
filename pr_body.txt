@@ -1,0 +1,5 @@
+🚨 Severity: CRITICAL
+💡 Vulnerability: Passwords were being stored and transmitted in plaintext, leaving the database and users vulnerable to full account compromise in the event of a breach.
+🎯 Impact: Attackers who gain access to the database or intercept unencrypted traffic could immediately access user accounts, potentially leading to widespread privilege escalation if an admin account was compromised.
+🔧 Fix: Implemented strict password hashing using Node's native `crypto.pbkdf2` (100,000 iterations, 64-byte key, sha512) generating a securely salted hash (format `salt:hash`). To maintain backwards compatibility and prevent locking users out, an automatic upgrade mechanism validates the legacy plaintext password on login and dynamically upgrades the stored record to the hashed format. Password updates and new registrations now strictly use hashing.
+✅ Verification: Start the local server and verify using the endpoints via `curl`. Attempting login with valid plaintext credentials securely updates the DB row to a hash, while subsequent logins successfully verify against the hash using `timingSafeEqual`. Tests passing successfully.

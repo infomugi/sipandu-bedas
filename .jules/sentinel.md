@@ -7,3 +7,7 @@
 **Vulnerability:** The `/api/auth/register` endpoint allowed mass assignment by accepting the `role` field directly from the user request payload. A malicious actor could easily provide `"role": "admin"` during registration and grant themselves immediate administrative access.
 **Learning:** Destructuring request bodies without explicit field picking/omitting can lead to privilege escalation if sensitive columns (like role, permissions, status) are included in the SQL `INSERT` or `UPDATE` statements.
 **Prevention:** Never blindly pass user-controlled input into database models. Always filter or strictly define which fields can be updated by the client. For roles and status, hardcode defaults during initial insertion.
+## 2024-05-24 - Fix Plaintext Passwords
+**Vulnerability:** Passwords stored in plaintext.
+**Learning:** Implementing secure password hashing required an automatic upgrade mechanism for legacy plaintext passwords during login to prevent breaking existing accounts. Important to strict validate the hash format to avoid authentication bypass.
+**Prevention:** Always implement strong password hashing (e.g., pbkdf2 with 100,000 iterations) from the start and avoid plaintext storage.
