@@ -1151,11 +1151,16 @@ app.get('/api/laporan/gizi', async (req, res) => {
         const now = new Date();
         const b = bulan || (now.getMonth() + 1);
         const t = tahun || now.getFullYear();
-        const p = kader_id ? [b, t, kader_id] : [b, t];
+
+        // ⚡ Bolt Optimization: Use sargable date string for efficient index usage
+        const startDateStr = `${t}-${String(b).padStart(2, '0')}-01`;
+        const p = kader_id ? [startDateStr, kader_id] : [startDateStr];
+
         const { rows } = await pool.query(
-            `SELECT a.nama_lengkap,
-             (EXTRACT(YEAR FROM AGE(sk.tgl_pelayanan, a.tanggal_lahir))*12 +
-              EXTRACT(MONTH FROM AGE(sk.tgl_pelayanan, a.tanggal_lahir))) AS umur_bulan,
+            `-- ⚡ Bolt Optimization: Calculate AGE() exactly once using LEFT JOIN LATERAL,
+             -- and use a sargable date range instead of EXTRACT() in the WHERE clause.
+             SELECT a.nama_lengkap,
+             (EXTRACT(YEAR FROM calc.umur)*12 + EXTRACT(MONTH FROM calc.umur)) AS umur_bulan,
              sk.berat_badan, sk.tinggi_badan, sk.status_kms, sk.tgl_pelayanan, k.rt, k.rw,
              CASE sk.status_kms
                WHEN 'merah'  THEN 'GIZI BURUK - Rujuk Puskesmas Segera'
@@ -1165,10 +1170,12 @@ app.get('/api/laporan/gizi', async (req, res) => {
              FROM spm_kesehatan sk
              JOIN anggota_keluarga a ON a.id=sk.anggota_id AND a.deleted_at IS NULL
              JOIN keluarga k         ON k.id=sk.keluarga_id AND k.deleted_at IS NULL
+             LEFT JOIN LATERAL (
+               SELECT AGE(sk.tgl_pelayanan, a.tanggal_lahir) AS umur
+             ) calc ON true
              WHERE sk.jenis_sasaran='balita' AND sk.deleted_at IS NULL
-             AND EXTRACT(MONTH FROM sk.tgl_pelayanan)=$1
-             AND EXTRACT(YEAR  FROM sk.tgl_pelayanan)=$2
-             ${kader_id ? 'AND sk.kader_id=$3' : ''}
+             AND sk.tgl_pelayanan >= $1::date AND sk.tgl_pelayanan < ($1::date + INTERVAL '1 month')
+             ${kader_id ? 'AND sk.kader_id=$2' : ''}
              ORDER BY sk.status_kms, a.nama_lengkap`, p
         );
         ok(res, rows);
