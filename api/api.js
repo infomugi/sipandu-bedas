@@ -129,15 +129,17 @@ app.get('/api/dashboard', async (req, res) => {
         const now = new Date();
         const bulan = now.getMonth() + 1;
         const tahun = now.getFullYear();
+        const startOfMonth = `${tahun}-${String(bulan).padStart(2, '0')}-01`;
 
         const [keluarga, kunjungan, pengajuan, spmBulanIni] = await Promise.all([
             pool.query('SELECT COUNT(*) FROM keluarga WHERE kader_id=$1 AND is_aktif=1 AND deleted_at IS NULL', [kader_id]),
             pool.query('SELECT COUNT(*) FROM kunjungan_posyandu WHERE kader_id=$1 AND bulan=$2 AND tahun=$3 AND deleted_at IS NULL', [kader_id, bulan, tahun]),
             pool.query('SELECT COUNT(*) FROM pengajuan_spm WHERE kader_id=$1 AND status=\'menunggu_validasi_desa\' AND deleted_at IS NULL', [kader_id]),
             pool.query(
-                `SELECT jenis_spm, COUNT(*) AS total FROM pengajuan_spm
-                 WHERE kader_id=$1 AND EXTRACT(MONTH FROM created_at)=$2 AND EXTRACT(YEAR FROM created_at)=$3 AND deleted_at IS NULL
-                 GROUP BY jenis_spm`, [kader_id, bulan, tahun]
+                `-- ⚡ Bolt Optimization: Rewrote EXTRACT(MONTH) to a sargable date range allowing B-Tree index utilization.
+                 SELECT jenis_spm, COUNT(*) AS total FROM pengajuan_spm
+                 WHERE kader_id=$1 AND created_at >= $2::date AND created_at < ($2::date + INTERVAL '1 month') AND deleted_at IS NULL
+                 GROUP BY jenis_spm`, [kader_id, startOfMonth]
             )
         ]);
 
@@ -1092,17 +1094,20 @@ app.get('/api/laporan/dashboard', async (req, res) => {
         const now = new Date();
         const b = bulan || (now.getMonth() + 1);
         const t = tahun || now.getFullYear();
+        const startOfMonth = `${t}-${String(b).padStart(2, '0')}-01`;
+        const pSpm = kader_id ? [kader_id, startOfMonth] : [startOfMonth];
         const p = kader_id ? [kader_id, b, t] : [b, t];
         const filterKader = kader_id ? 'AND p.kader_id=$1' : '';
         const offset      = kader_id ? 1 : 0;
 
         const [distribusi, ringkasanRt, keluargaAbsen] = await Promise.all([
             pool.query(
-                `SELECT jenis_spm, status, COUNT(*) AS total FROM pengajuan_spm p
+                `-- ⚡ Bolt Optimization: Rewrote EXTRACT() queries to a sargable date range.
+                 SELECT jenis_spm, status, COUNT(*) AS total FROM pengajuan_spm p
                  WHERE 1=1 ${filterKader}
-                 AND EXTRACT(MONTH FROM p.created_at)=$${1+offset}
-                 AND EXTRACT(YEAR  FROM p.created_at)=$${2+offset}
-                 GROUP BY jenis_spm, status ORDER BY jenis_spm`, p
+                 AND p.created_at >= $${1+offset}::date
+                 AND p.created_at < ($${1+offset}::date + INTERVAL '1 month')
+                 GROUP BY jenis_spm, status ORDER BY jenis_spm`, pSpm
             ),
             pool.query(
                 `-- ⚡ Bolt Optimization: Replaced correlated subquery inside SUM with LEFT JOIN LATERAL to prevent repeated query execution during grouping.
@@ -1151,9 +1156,11 @@ app.get('/api/laporan/gizi', async (req, res) => {
         const now = new Date();
         const b = bulan || (now.getMonth() + 1);
         const t = tahun || now.getFullYear();
-        const p = kader_id ? [b, t, kader_id] : [b, t];
+        const startOfMonth = `${t}-${String(b).padStart(2, '0')}-01`;
+        const p = kader_id ? [startOfMonth, kader_id] : [startOfMonth];
         const { rows } = await pool.query(
-            `SELECT a.nama_lengkap,
+            `-- ⚡ Bolt Optimization: Rewrote EXTRACT() queries to a sargable date range.
+             SELECT a.nama_lengkap,
              (EXTRACT(YEAR FROM AGE(sk.tgl_pelayanan, a.tanggal_lahir))*12 +
               EXTRACT(MONTH FROM AGE(sk.tgl_pelayanan, a.tanggal_lahir))) AS umur_bulan,
              sk.berat_badan, sk.tinggi_badan, sk.status_kms, sk.tgl_pelayanan, k.rt, k.rw,
@@ -1166,9 +1173,9 @@ app.get('/api/laporan/gizi', async (req, res) => {
              JOIN anggota_keluarga a ON a.id=sk.anggota_id AND a.deleted_at IS NULL
              JOIN keluarga k         ON k.id=sk.keluarga_id AND k.deleted_at IS NULL
              WHERE sk.jenis_sasaran='balita' AND sk.deleted_at IS NULL
-             AND EXTRACT(MONTH FROM sk.tgl_pelayanan)=$1
-             AND EXTRACT(YEAR  FROM sk.tgl_pelayanan)=$2
-             ${kader_id ? 'AND sk.kader_id=$3' : ''}
+             AND sk.tgl_pelayanan >= $1::date
+             AND sk.tgl_pelayanan < ($1::date + INTERVAL '1 month')
+             ${kader_id ? 'AND sk.kader_id=$2' : ''}
              ORDER BY sk.status_kms, a.nama_lengkap`, p
         );
         ok(res, rows);
