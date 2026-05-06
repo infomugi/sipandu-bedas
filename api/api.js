@@ -7,6 +7,8 @@
 const express = require('express');
 const { Pool } = require('pg');
 const cors = require('cors');
+const crypto = require('crypto');
+const util = require('util');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -28,6 +30,31 @@ const pool = new Pool({
 pool.connect()
     .then(c => { console.log('✅ Koneksi PostgreSQL berhasil'); c.release(); })
     .catch(e => console.error('❌ Koneksi DB gagal:', e.message));
+
+// ─── Cryptography ─────────────────────────────────────────────
+const pbkdf2Async = util.promisify(crypto.pbkdf2);
+const randomBytesAsync = util.promisify(crypto.randomBytes);
+const HASH_ITERATIONS = 210000;
+
+async function hashPassword(password) {
+    const salt = (await randomBytesAsync(16)).toString('hex');
+    const hash = (await pbkdf2Async(password, salt, HASH_ITERATIONS, 64, 'sha512')).toString('hex');
+    return `${salt}:${HASH_ITERATIONS}:${hash}`;
+}
+
+async function verifyPassword(password, storedHash) {
+    const parts = storedHash.split(':');
+    if (parts.length !== 3) {
+        // Legacy plaintext fallback
+        return password === storedHash;
+    }
+    const [salt, iterations, hash] = parts;
+    const derivedHash = (await pbkdf2Async(password, salt, parseInt(iterations, 10), 64, 'sha512')).toString('hex');
+    const derivedBuffer = Buffer.from(derivedHash, 'hex');
+    const storedBuffer = Buffer.from(hash, 'hex');
+    if (derivedBuffer.length !== storedBuffer.length) return false;
+    return crypto.timingSafeEqual(derivedBuffer, storedBuffer);
+}
 
 // ─── Helper ───────────────────────────────────────────────────
 const ok  = (res, data, code = 200) => res.status(code).json({ success: true,  data });
@@ -74,8 +101,21 @@ app.post('/api/auth/login', async (req, res) => {
         );
         if (rows.length === 0) return err(res, 'NIK tidak ditemukan', 401);
         if (!rows[0].is_active) return err(res, 'Akun tidak aktif', 403);
-        // NOTE: Di produksi gunakan bcrypt.compare(password, rows[0].password)
-        if (password !== rows[0].password) return err(res, 'Password salah', 401); // 🛡️ Sentinel: Fix authentication bypass
+
+        // 🛡️ Sentinel: Secure password verification with pbkdf2
+        const isPasswordValid = await verifyPassword(password, rows[0].password);
+        if (!isPasswordValid) return err(res, 'Password salah', 401);
+
+        // 🛡️ Sentinel: Legacy plaintext password migration
+        if (rows[0].password.split(':').length !== 3) {
+            try {
+                const newHash = await hashPassword(password);
+                await pool.query('UPDATE users SET password = $1 WHERE id = $2', [newHash, rows[0].id]);
+                console.log(`Migrated password for user ${rows[0].id}`);
+            } catch (migrationErr) {
+                console.error(`Failed to migrate password for user ${rows[0].id}`, migrationErr);
+            }
+        }
 
         const user = { ...rows[0] };
         delete user.password; // 🛡️ Sentinel: Don't leak password
@@ -91,10 +131,14 @@ app.post('/api/auth/register', async (req, res) => {
         // Users should never be able to register as 'admin'.
         const { nama_lengkap, nik, email, no_hp, password, rw, rt, desa, kecamatan, kabupaten, created_by } = req.body;
         if (!nama_lengkap || !nik || !password || !no_hp) return err(res, 'Field wajib tidak lengkap', 400);
+
+        // 🛡️ Sentinel: Hash password securely before insertion
+        const hashedPassword = await hashPassword(password);
+
         const { rows } = await pool.query(
             `INSERT INTO users (nama_lengkap, nik, email, no_hp, password, rw, rt, desa, kecamatan, kabupaten, role, created_by)
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id, nama_lengkap, nik, role`,
-            [nama_lengkap, nik, email, no_hp, password, rw, rt,
+            [nama_lengkap, nik, email, no_hp, hashedPassword, rw, rt,
              desa || 'RANCAMANYAR', kecamatan || 'BALEENDAH', kabupaten || 'BANDUNG', 'kader', created_by]
         );
         ok(res, rows[0], 201);
@@ -1230,10 +1274,17 @@ app.put('/api/profil/:id/password', async (req, res) => {
     try {
         const { password_lama, password_baru, updated_by } = req.body;
         if (!password_lama || !password_baru) return err(res, 'Password lama dan baru wajib diisi', 400);
-        // NOTE: Di produksi gunakan bcrypt.compare dan bcrypt.hash
-        const { rows } = await pool.query('SELECT id FROM users WHERE id=$1 AND password=$2 AND deleted_at IS NULL', [req.params.id, password_lama]);
-        if (!rows.length) return err(res, 'Password lama tidak cocok', 401);
-        await pool.query('UPDATE users SET password=$1, updated_by=$2 WHERE id=$3', [password_baru, updated_by, req.params.id]);
+
+        const { rows } = await pool.query('SELECT id, password FROM users WHERE id=$1 AND deleted_at IS NULL', [req.params.id]);
+        if (!rows.length) return err(res, 'User tidak ditemukan', 404);
+
+        // 🛡️ Sentinel: Securely verify the old password
+        const isPasswordValid = await verifyPassword(password_lama, rows[0].password);
+        if (!isPasswordValid) return err(res, 'Password lama tidak cocok', 401);
+
+        // 🛡️ Sentinel: Hash the new password before saving
+        const hashedNewPassword = await hashPassword(password_baru);
+        await pool.query('UPDATE users SET password=$1, updated_by=$2 WHERE id=$3', [hashedNewPassword, updated_by, req.params.id]);
         ok(res, { message: 'Password berhasil diperbarui' });
     } catch (e) { err(res, e.message); }
 });
