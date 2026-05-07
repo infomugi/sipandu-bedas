@@ -129,6 +129,9 @@ app.get('/api/dashboard', async (req, res) => {
         const now = new Date();
         const bulan = now.getMonth() + 1;
         const tahun = now.getFullYear();
+        // ⚡ Bolt Optimization: Use sargable date range instead of EXTRACT()
+        // Allows PostgreSQL to use indexes on created_at column efficiently.
+        const startDate = `${tahun}-${String(bulan).padStart(2, '0')}-01`;
 
         const [keluarga, kunjungan, pengajuan, spmBulanIni] = await Promise.all([
             pool.query('SELECT COUNT(*) FROM keluarga WHERE kader_id=$1 AND is_aktif=1 AND deleted_at IS NULL', [kader_id]),
@@ -136,8 +139,8 @@ app.get('/api/dashboard', async (req, res) => {
             pool.query('SELECT COUNT(*) FROM pengajuan_spm WHERE kader_id=$1 AND status=\'menunggu_validasi_desa\' AND deleted_at IS NULL', [kader_id]),
             pool.query(
                 `SELECT jenis_spm, COUNT(*) AS total FROM pengajuan_spm
-                 WHERE kader_id=$1 AND EXTRACT(MONTH FROM created_at)=$2 AND EXTRACT(YEAR FROM created_at)=$3 AND deleted_at IS NULL
-                 GROUP BY jenis_spm`, [kader_id, bulan, tahun]
+                 WHERE kader_id=$1 AND created_at >= $2::date AND created_at < ($2::date + INTERVAL '1 month') AND deleted_at IS NULL
+                 GROUP BY jenis_spm`, [kader_id, startDate]
             )
         ]);
 
