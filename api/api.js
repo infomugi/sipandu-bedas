@@ -81,7 +81,7 @@ app.post('/api/auth/login', async (req, res) => {
         delete user.password; // 🛡️ Sentinel: Don't leak password
 
         ok(res, { user, token: `mock-token-${user.id}` });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // POST /api/auth/register
@@ -100,7 +100,7 @@ app.post('/api/auth/register', async (req, res) => {
         ok(res, rows[0], 201);
     } catch (e) {
         if (e.code === '23505') return err(res, 'NIK atau email sudah terdaftar', 409);
-        err(res, e.message);
+        console.error(e); err(res, 'Internal Server Error', 500);
     }
 });
 
@@ -113,7 +113,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
         if (rows.length === 0) return err(res, 'Data tidak ditemukan', 404);
         // NOTE: Di produksi, kirim OTP ke no_hp via SMS gateway
         ok(res, { message: 'Verifikasi berhasil. OTP dikirim ke nomor HP terdaftar.' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -147,7 +147,7 @@ app.get('/api/dashboard', async (req, res) => {
             pengajuan_menunggu:      parseInt(pengajuan.rows[0].count),
             distribusi_spm_bulan_ini: spmBulanIni.rows,
         });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -177,7 +177,7 @@ app.get('/api/keluarga', async (req, res) => {
         query += ' ORDER BY a.nama_lengkap';
         const { rows } = await pool.query(query, params);
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/keluarga/:id  (detail + anggota)
@@ -187,7 +187,7 @@ app.get('/api/keluarga/:id', async (req, res) => {
         if (!kRows.length) return err(res, 'Keluarga tidak ditemukan', 404);
         const { rows: aRows } = await pool.query('SELECT * FROM anggota_keluarga WHERE keluarga_id=$1 AND is_aktif=1 AND deleted_at IS NULL ORDER BY status_keluarga', [req.params.id]);
         ok(res, { ...kRows[0], anggota: aRows });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // POST /api/keluarga
@@ -208,7 +208,7 @@ app.post('/api/keluarga', async (req, res) => {
         ok(res, { id: rows[0].id, message: 'Keluarga berhasil ditambahkan' }, 201);
     } catch (e) {
         if (e.code === '23505') return err(res, 'No. KK sudah terdaftar', 409);
-        err(res, e.message);
+        console.error(e); err(res, 'Internal Server Error', 500);
     }
 });
 
@@ -223,7 +223,7 @@ app.put('/api/keluarga/:id', async (req, res) => {
         );
         if (!result.rowCount) return err(res, 'Keluarga tidak ditemukan', 404);
         ok(res, { message: 'Keluarga diperbarui' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // DELETE /api/keluarga/:id  (soft delete)
@@ -233,7 +233,7 @@ app.delete('/api/keluarga/:id', async (req, res) => {
         const result = await pool.query('UPDATE keluarga SET is_aktif=0, deleted_at=NOW(), deleted_by=$1 WHERE id=$2', [deleted_by, req.params.id]);
         if (!result.rowCount) return err(res, 'Keluarga tidak ditemukan', 404);
         ok(res, { message: 'Keluarga dinonaktifkan (soft delete)' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -265,7 +265,7 @@ app.get('/api/keluarga/:keluarga_id/anggota', async (req, res) => {
             [req.params.keluarga_id]
         );
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // POST /api/anggota
@@ -284,7 +284,7 @@ app.post('/api/anggota', async (req, res) => {
         ok(res, { id: rows[0].id, message: 'Anggota ditambahkan' }, 201);
     } catch (e) {
         if (e.code === '23505') return err(res, 'NIK sudah terdaftar', 409);
-        err(res, e.message);
+        console.error(e); err(res, 'Internal Server Error', 500);
     }
 });
 
@@ -301,7 +301,7 @@ app.put('/api/anggota/:id', async (req, res) => {
         );
         if (!result.rowCount) return err(res, 'Anggota tidak ditemukan', 404);
         ok(res, { message: 'Anggota diperbarui' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // DELETE /api/anggota/:id  (soft delete)
@@ -311,7 +311,7 @@ app.delete('/api/anggota/:id', async (req, res) => {
         const result = await pool.query('UPDATE anggota_keluarga SET is_aktif=0, deleted_at=NOW(), deleted_by=$1 WHERE id=$2', [deleted_by, req.params.id]);
         if (!result.rowCount) return err(res, 'Anggota tidak ditemukan', 404);
         ok(res, { message: 'Anggota dinonaktifkan (soft delete)' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -331,7 +331,7 @@ app.get('/api/kunjungan', async (req, res) => {
         q += ' ORDER BY kj.tgl_kunjungan DESC';
         const { rows } = await pool.query(q, p);
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/kunjungan/:id
@@ -340,7 +340,7 @@ app.get('/api/kunjungan/:id', async (req, res) => {
         const { rows } = await pool.query('SELECT * FROM kunjungan_posyandu WHERE id=$1', [req.params.id]);
         if (!rows.length) return err(res, 'Kunjungan tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // POST /api/kunjungan
@@ -355,7 +355,7 @@ app.post('/api/kunjungan', async (req, res) => {
             [keluarga_id, kader_id, tgl_kunjungan, d.getMonth() + 1, d.getFullYear(), catatan, no_hp_pendaftar, foto_kk, foto_warga, latitude, longitude, created_by]
         );
         ok(res, { id: rows[0].id, message: 'Kunjungan dicatat' }, 201);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -375,7 +375,7 @@ app.get('/api/spm/kesehatan', async (req, res) => {
         q += ' ORDER BY sk.tgl_pelayanan DESC';
         const { rows } = await pool.query(q, p);
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/spm/kesehatan/:id
@@ -384,7 +384,7 @@ app.get('/api/spm/kesehatan/:id', async (req, res) => {
         const { rows } = await pool.query('SELECT * FROM spm_kesehatan WHERE id=$1', [req.params.id]);
         if (!rows.length) return err(res, 'Data tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // POST /api/spm/kesehatan
@@ -406,7 +406,7 @@ app.post('/api/spm/kesehatan', async (req, res) => {
              catatan_tindak_lanjut, ajukan_bantuan || 0, nik, keterangan, latitude, longitude, created_by]
         );
         ok(res, { id: rows[0].id, message: 'Data SPM Kesehatan disimpan' }, 201);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/spm/kesehatan/:id
@@ -418,7 +418,7 @@ app.get('/api/spm/kesehatan/:id', async (req, res) => {
         );
         if (!rows.length) return err(res, 'Data tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/spm/kesehatan/:id
@@ -431,7 +431,7 @@ app.put('/api/spm/kesehatan/:id', async (req, res) => {
         );
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data SPM Kesehatan diperbarui' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // DELETE /api/spm/kesehatan/:id
@@ -441,7 +441,7 @@ app.delete('/api/spm/kesehatan/:id', async (req, res) => {
         const result = await pool.query('UPDATE spm_kesehatan SET deleted_at=NOW(), deleted_by=$1 WHERE id=$2', [deleted_by, req.params.id]);
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data SPM Kesehatan dihapus (soft delete)' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -458,7 +458,7 @@ app.get('/api/spm/pendidikan', async (req, res) => {
         q += ' ORDER BY sp.tgl_pengajuan DESC';
         const { rows } = await pool.query(q, p);
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 app.get('/api/spm/pendidikan/:id', async (req, res) => {
@@ -466,7 +466,7 @@ app.get('/api/spm/pendidikan/:id', async (req, res) => {
         const { rows } = await pool.query('SELECT * FROM spm_pendidikan WHERE id=$1', [req.params.id]);
         if (!rows.length) return err(res, 'Data tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 app.post('/api/spm/pendidikan', async (req, res) => {
@@ -482,7 +482,7 @@ app.post('/api/spm/pendidikan', async (req, res) => {
              jenjang_pendidikan, kelas, nama_institusi, jenis_bantuan, keterangan_alasan, nik, keterangan, file_bukti, latitude, longitude, created_by]
         );
         ok(res, { id: rows[0].id, message: 'Pengajuan SPM Pendidikan disimpan' }, 201);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/spm/pendidikan/:id
@@ -494,7 +494,7 @@ app.get('/api/spm/pendidikan/:id', async (req, res) => {
         );
         if (!rows.length) return err(res, 'Data tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/spm/pendidikan/:id
@@ -507,7 +507,7 @@ app.put('/api/spm/pendidikan/:id', async (req, res) => {
         );
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data SPM Pendidikan diperbarui' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // DELETE /api/spm/pendidikan/:id
@@ -517,7 +517,7 @@ app.delete('/api/spm/pendidikan/:id', async (req, res) => {
         const result = await pool.query('UPDATE spm_pendidikan SET deleted_at=NOW(), deleted_by=$1 WHERE id=$2', [deleted_by, req.params.id]);
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data SPM Pendidikan dihapus (soft delete)' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -534,7 +534,7 @@ app.get('/api/spm/perumahan', async (req, res) => {
         q += ' ORDER BY tgl_pengajuan DESC';
         const { rows } = await pool.query(q, p);
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 app.get('/api/spm/perumahan/:id', async (req, res) => {
@@ -542,7 +542,7 @@ app.get('/api/spm/perumahan/:id', async (req, res) => {
         const { rows } = await pool.query('SELECT * FROM spm_perumahan WHERE id=$1', [req.params.id]);
         if (!rows.length) return err(res, 'Data tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 app.post('/api/spm/perumahan', async (req, res) => {
@@ -560,7 +560,7 @@ app.post('/api/spm/perumahan', async (req, res) => {
              jenis_lantai, pernyataan_belum_pernah_terima || 0, nik, keterangan, file_ktp, file_kk, created_by]
         );
         ok(res, { id: rows[0].id, message: 'Pengajuan SPM Perumahan disimpan' }, 201);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/spm/perumahan/:id
@@ -569,7 +569,7 @@ app.get('/api/spm/perumahan/:id', async (req, res) => {
         const { rows } = await pool.query('SELECT * FROM spm_perumahan WHERE id=$1 AND deleted_at IS NULL', [req.params.id]);
         if (!rows.length) return err(res, 'Data tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/spm/perumahan/:id
@@ -582,7 +582,7 @@ app.put('/api/spm/perumahan/:id', async (req, res) => {
         );
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data SPM Perumahan diperbarui' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // DELETE /api/spm/perumahan/:id
@@ -592,7 +592,7 @@ app.delete('/api/spm/perumahan/:id', async (req, res) => {
         const result = await pool.query('UPDATE spm_perumahan SET deleted_at=NOW(), deleted_by=$1 WHERE id=$2', [deleted_by, req.params.id]);
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data SPM Perumahan dihapus (soft delete)' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -609,7 +609,7 @@ app.get('/api/spm/pu', async (req, res) => {
         q += ' ORDER BY tgl_pengajuan DESC';
         const { rows } = await pool.query(q, p);
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 app.get('/api/spm/pu/:id', async (req, res) => {
@@ -617,7 +617,7 @@ app.get('/api/spm/pu/:id', async (req, res) => {
         const { rows } = await pool.query('SELECT * FROM spm_pu WHERE id=$1', [req.params.id]);
         if (!rows.length) return err(res, 'Data tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 app.post('/api/spm/pu', async (req, res) => {
@@ -632,7 +632,7 @@ app.post('/api/spm/pu', async (req, res) => {
              jenis_kebutuhan, detail_lokasi, nik, keterangan, latitude, longitude, estimasi_dimensi, file_surat_permohonan, created_by]
         );
         ok(res, { id: rows[0].id, message: 'Pengajuan SPM PU disimpan' }, 201);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/spm/pu/:id
@@ -641,7 +641,7 @@ app.get('/api/spm/pu/:id', async (req, res) => {
         const { rows } = await pool.query('SELECT * FROM spm_pu WHERE id=$1 AND deleted_at IS NULL', [req.params.id]);
         if (!rows.length) return err(res, 'Data tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/spm/pu/:id
@@ -654,7 +654,7 @@ app.put('/api/spm/pu/:id', async (req, res) => {
         );
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data SPM PU diperbarui' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // DELETE /api/spm/pu/:id
@@ -664,7 +664,7 @@ app.delete('/api/spm/pu/:id', async (req, res) => {
         const result = await pool.query('UPDATE spm_pu SET deleted_at=NOW(), deleted_by=$1 WHERE id=$2', [deleted_by, req.params.id]);
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data SPM PU dihapus (soft delete)' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -682,7 +682,7 @@ app.get('/api/spm/sosial', async (req, res) => {
         q += ' ORDER BY tgl_pengajuan DESC';
         const { rows } = await pool.query(q, p);
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 app.get('/api/spm/sosial/:id', async (req, res) => {
@@ -690,7 +690,7 @@ app.get('/api/spm/sosial/:id', async (req, res) => {
         const { rows } = await pool.query('SELECT * FROM spm_sosial WHERE id=$1 AND deleted_at IS NULL', [req.params.id]);
         if (!rows.length) return err(res, 'Data tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 app.post('/api/spm/sosial', async (req, res) => {
@@ -708,7 +708,7 @@ app.post('/api/spm/sosial', async (req, res) => {
              bantuan_mendesak, latitude, longitude, file_identitas_sasaran, file_sk_desa, created_by]
         );
         ok(res, { id: rows[0].id, message: 'Pengajuan SPM Sosial disimpan' }, 201);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/spm/sosial/:id
@@ -721,7 +721,7 @@ app.put('/api/spm/sosial/:id', async (req, res) => {
         );
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data SPM Sosial diperbarui' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // DELETE /api/spm/sosial/:id
@@ -731,7 +731,7 @@ app.delete('/api/spm/sosial/:id', async (req, res) => {
         const result = await pool.query('UPDATE spm_sosial SET deleted_at=NOW(), deleted_by=$1 WHERE id=$2', [deleted_by, req.params.id]);
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data SPM Sosial dihapus (soft delete)' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -749,7 +749,7 @@ app.get('/api/spm/trantibum', async (req, res) => {
         q += ' ORDER BY tgl_pengajuan DESC';
         const { rows } = await pool.query(q, p);
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 app.get('/api/spm/trantibum/:id', async (req, res) => {
@@ -757,7 +757,7 @@ app.get('/api/spm/trantibum/:id', async (req, res) => {
         const { rows } = await pool.query('SELECT * FROM spm_trantibum WHERE id=$1 AND deleted_at IS NULL', [req.params.id]);
         if (!rows.length) return err(res, 'Data tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 app.post('/api/spm/trantibum', async (req, res) => {
@@ -775,7 +775,7 @@ app.post('/api/spm/trantibum', async (req, res) => {
              nama_pelapor, no_kontak_pelapor, file_ktp_pelapor, estimasi_korban, estimasi_kerugian, created_by]
         );
         ok(res, { id: rows[0].id, message: 'Pengaduan Trantibum disimpan' }, 201);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/spm/trantibum/:id
@@ -788,7 +788,7 @@ app.put('/api/spm/trantibum/:id', async (req, res) => {
         );
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data Trantibum diperbarui' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // DELETE /api/spm/trantibum/:id
@@ -798,7 +798,7 @@ app.delete('/api/spm/trantibum/:id', async (req, res) => {
         const result = await pool.query('UPDATE spm_trantibum SET deleted_at=NOW(), deleted_by=$1 WHERE id=$2', [deleted_by, req.params.id]);
         if (!result.rowCount) return err(res, 'Data tidak ditemukan', 404);
         ok(res, { message: 'Data Trantibum dihapus (soft delete)' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -823,7 +823,7 @@ app.get('/api/pengajuan', async (req, res) => {
         q += ` ORDER BY p.created_at DESC LIMIT $${params.length}`;
         const { rows } = await pool.query(q, params);
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/pengajuan/:id
@@ -838,7 +838,7 @@ app.get('/api/pengajuan/:id', async (req, res) => {
         );
         if (!rows.length) return err(res, 'Pengajuan tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/v1/riwayat/:id
@@ -965,7 +965,7 @@ app.get('/api/v1/riwayat/:id', async (req, res) => {
         });
         
     } catch (e) {
-        err(res, e.message);
+        console.error(e); err(res, 'Internal Server Error', 500);
     }
 });
 
@@ -979,7 +979,7 @@ app.post('/api/pengajuan', async (req, res) => {
             [kader_id, keluarga_id, jenis_spm, ref_id, created_by]
         );
         ok(res, { id: rows[0].id, kode_pengajuan: rows[0].kode_pengajuan, message: 'Pengajuan SPM dicatat' }, 201);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/pengajuan/:id/validasi-desa
@@ -989,7 +989,7 @@ app.put('/api/pengajuan/:id/validasi-desa', async (req, res) => {
         const result = await pool.query("UPDATE pengajuan_spm SET status='menunggu_assesment', updated_by=$1 WHERE id=$2 AND deleted_at IS NULL", [updated_by, req.params.id]);
         if (!result.rowCount) return err(res, 'Pengajuan tidak ditemukan', 404);
         ok(res, { message: 'Pengajuan divalidasi oleh desa, lanjut ke assesment lapangan' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // POST /api/pengajuan/:id/assesment
@@ -1005,7 +1005,7 @@ app.post('/api/pengajuan/:id/assesment', async (req, res) => {
         await pool.query("UPDATE pengajuan_spm SET status='menunggu_rtl_desa', updated_by=$1 WHERE id=$2", [created_by, req.params.id]);
         await pool.query('COMMIT');
         ok(res, { message: 'Assesment lapangan berhasil disimpan' });
-    } catch (e) { await pool.query('ROLLBACK'); err(res, e.message); }
+    } catch (e) { await pool.query('ROLLBACK'); console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/pengajuan/:id/rtl-desa
@@ -1020,7 +1020,7 @@ app.put('/api/pengajuan/:id/rtl-desa', async (req, res) => {
         } else {
             err(res, 'Keputusan tidak valid', 400);
         }
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // POST /api/pengajuan/:id/rujukan
@@ -1036,7 +1036,7 @@ app.post('/api/pengajuan/:id/rujukan', async (req, res) => {
         await pool.query("UPDATE pengajuan_spm SET status='menunggu_validasi_kecamatan', updated_by=$1 WHERE id=$2", [created_by, req.params.id]);
         await pool.query('COMMIT');
         ok(res, { message: 'Surat rujukan berhasil diupload, menunggu validasi kecamatan' });
-    } catch (e) { await pool.query('ROLLBACK'); err(res, e.message); }
+    } catch (e) { await pool.query('ROLLBACK'); console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/pengajuan/:id/validasi-kecamatan
@@ -1048,7 +1048,7 @@ app.put('/api/pengajuan/:id/validasi-kecamatan', async (req, res) => {
         await pool.query("UPDATE pengajuan_spm SET status='menunggu_validasi_kabupaten', updated_by=$1 WHERE id=$2", [updated_by, req.params.id]);
         await pool.query('COMMIT');
         ok(res, { message: 'Rujukan divalidasi oleh kecamatan' });
-    } catch (e) { await pool.query('ROLLBACK'); err(res, e.message); }
+    } catch (e) { await pool.query('ROLLBACK'); console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/pengajuan/:id/validasi-kabupaten
@@ -1060,7 +1060,7 @@ app.put('/api/pengajuan/:id/validasi-kabupaten', async (req, res) => {
         await pool.query("UPDATE pengajuan_spm SET status='menunggu_rtl_dinas', updated_by=$1 WHERE id=$2", [updated_by, req.params.id]);
         await pool.query('COMMIT');
         ok(res, { message: 'Rujukan divalidasi oleh kabupaten' });
-    } catch (e) { await pool.query('ROLLBACK'); err(res, e.message); }
+    } catch (e) { await pool.query('ROLLBACK'); console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/pengajuan/:id/rtl-dinas
@@ -1078,7 +1078,7 @@ app.put('/api/pengajuan/:id/rtl-dinas', async (req, res) => {
         }
         
         ok(res, { message: 'Tindak lanjut dinas selesai, pemberitahuan dikirim ke pelapor' });
-    } catch (e) { await pool.query('ROLLBACK'); err(res, e.message); }
+    } catch (e) { await pool.query('ROLLBACK'); console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -1141,7 +1141,7 @@ app.get('/api/laporan/dashboard', async (req, res) => {
             ringkasan_per_rt:  ringkasanRt.rows,
             keluarga_absen_3bln: keluargaAbsen.rows,
         });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/laporan/gizi?bulan=&tahun=&kader_id=
@@ -1172,7 +1172,7 @@ app.get('/api/laporan/gizi', async (req, res) => {
              ORDER BY sk.status_kms, a.nama_lengkap`, p
         );
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/laporan/bumil-kek?kader_id=
@@ -1193,7 +1193,7 @@ app.get('/api/laporan/bumil-kek', async (req, res) => {
              ORDER BY sk.lingkar_lengan_cm ASC`, p
         );
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -1209,7 +1209,7 @@ app.get('/api/profil/:id', async (req, res) => {
         );
         if (!rows.length) return err(res, 'Profil tidak ditemukan', 404);
         ok(res, rows[0]);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/profil/:id
@@ -1222,7 +1222,7 @@ app.put('/api/profil/:id', async (req, res) => {
         );
         if (!result.rowCount) return err(res, 'User tidak ditemukan', 404);
         ok(res, { message: 'Profil diperbarui' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/profil/:id/password
@@ -1235,7 +1235,7 @@ app.put('/api/profil/:id/password', async (req, res) => {
         if (!rows.length) return err(res, 'Password lama tidak cocok', 401);
         await pool.query('UPDATE users SET password=$1, updated_by=$2 WHERE id=$3', [password_baru, updated_by, req.params.id]);
         ok(res, { message: 'Password berhasil diperbarui' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -1252,7 +1252,7 @@ app.get('/api/assesment', async (req, res) => {
         q += ' ORDER BY tgl_assesment DESC';
         const { rows } = await pool.query(q, p);
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // POST /api/assesment
@@ -1272,7 +1272,7 @@ app.post('/api/assesment', async (req, res) => {
              alat_ukur_tinggi_ok || 1, stok_vitamin_a || 1, stok_obat_cacing || 1, catatan_kendala, created_by]
         );
         ok(res, { id: rows[0].id, message: 'Assesment berhasil disimpan' }, 201);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/pesan?user_id=
@@ -1287,7 +1287,7 @@ app.get('/api/pesan', async (req, res) => {
              ORDER BY p.created_at DESC`, [user_id]
         );
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // POST /api/pesan
@@ -1300,7 +1300,7 @@ app.post('/api/pesan', async (req, res) => {
             [pengirim_id, penerima_id, isi_pesan, created_by]
         );
         ok(res, { id: rows[0].id, message: 'Pesan terkirim' }, 201);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/notifikasi?user_id=
@@ -1312,7 +1312,7 @@ app.get('/api/notifikasi', async (req, res) => {
             'SELECT * FROM notifikasi WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC', [user_id]
         );
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/notifikasi/:id/read
@@ -1322,7 +1322,7 @@ app.put('/api/notifikasi/:id/read', async (req, res) => {
         const result = await pool.query('UPDATE notifikasi SET is_read=1, updated_by=$1 WHERE id=$2 AND deleted_at IS NULL', [updated_by, req.params.id]);
         if (!result.rowCount) return err(res, 'Notifikasi tidak ditemukan', 404);
         ok(res, { message: 'Notifikasi ditandai sudah dibaca' });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
@@ -1337,7 +1337,7 @@ app.get('/api/view/keluarga-lengkap', async (req, res) => {
         const q = `SELECT * FROM v_keluarga_lengkap ${rt ? 'WHERE rt=$1' : ''} ORDER BY nama_kk`;
         const { rows } = await pool.query(q, p);
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // GET /api/users  (admin only)
@@ -1345,7 +1345,7 @@ app.get('/api/users', isAdmin, async (req, res) => {
     try {
         const { rows } = await pool.query("SELECT id, nama_lengkap, nik, email, no_hp, role, rw, rt, is_active, created_at FROM users WHERE deleted_at IS NULL ORDER BY nama_lengkap");
         ok(res, rows);
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // PUT /api/users/:id/toggle-active  (admin)
@@ -1355,7 +1355,7 @@ app.put('/api/users/:id/toggle-active', isAdmin, async (req, res) => {
         const result = await pool.query('UPDATE users SET is_active = CASE WHEN is_active=1 THEN 0 ELSE 1 END, updated_by=$1 WHERE id=$2 AND deleted_at IS NULL RETURNING is_active', [updated_by, req.params.id]);
         if (!result.rowCount) return err(res, 'User tidak ditemukan', 404);
         ok(res, { is_active: result.rows[0].is_active });
-    } catch (e) { err(res, e.message); }
+    } catch (e) { console.error(e); err(res, 'Internal Server Error', 500); }
 });
 
 // ============================================================
