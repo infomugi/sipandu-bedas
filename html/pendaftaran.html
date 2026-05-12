@@ -284,16 +284,16 @@
         <!-- Search Section -->
         <div class="search-wrapper">
             <i class="fa-solid fa-magnifying-glass search-icon"></i>
-            <input type="text" class="search-input focus:outline-none focus:ring-2 focus:ring-[#007AFF] focus:ring-offset-2" aria-label="Cari NIK atau Nama" placeholder="Cari NIK atau Nama...">
+            <input type="text" class="w-full px-12 py-3 bg-white/80 backdrop-blur-xl rounded-2xl border border-gray-200 focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 outline-none transition-all" aria-label="Cari NIK atau Nama" placeholder="Cari NIK atau Nama...">
         </div>
 
         <!-- Section Title & Filter -->
         <div class="flex justify-between items-center mb-3 px-1">
             <div>
-                <h2 class="text-[14px] font-bold text-[var(--ios-gray-900)]">Semua Keluarga</h2>
-                <p class="text-[10px] text-[var(--ios-gray-500)]">Menampilkan data terbaru</p>
+                <h2 class="text-[14px] font-bold text-gray-900">Semua Keluarga</h2>
+                <p class="text-[10px] text-gray-500">Menampilkan data terbaru</p>
             </div>
-            <button class="text-[var(--ios-green)] bg-[rgba(52,199,89,0.1)] border border-[rgba(52,199,89,0.2)] px-2.5 py-1.5 rounded-[0.6rem] text-[10px] font-bold hover:bg-[rgba(52,199,89,0.2)] transition-colors flex items-center gap-1.5 shrink-0 focus:outline-none focus:ring-2 focus:ring-[var(--ios-green)] focus:ring-offset-2">
+            <button class="bg-transparent text-[#007AFF] font-semibold py-2 px-4 rounded-full border border-[#007AFF]/30 hover:bg-[#007AFF]/5 active:bg-[#007AFF]/10 transition-all flex items-center gap-1.5 shrink-0 text-[10px]">
                 <i class="fa-solid fa-arrow-up-wide-short"></i> Filter
             </button>
         </div>
@@ -301,32 +301,32 @@
         <!-- Family List Container -->
         <div class="space-y-2.5">
             <!-- Card 1 -->
-            <div class="pro-card-compact stagger-1">
+            <div class="bg-white/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/5 border border-white/20 p-4 transition-all stagger-1">
                 <div class="flex gap-3 items-start">
                     <div class="avatar-compact">AS</div>
                     <div class="flex-1 min-w-0">
                         <div class="flex justify-between items-start gap-2">
-                            <h3 class="font-bold text-[var(--ios-gray-900)] text-[14px] leading-tight truncate">Angga Sura Sendana</h3>
-                            <div class="chip-compact shrink-0 bg-[rgba(52,199,89,0.1)] text-[var(--ios-green)] border-transparent">
+                            <h3 class="font-bold text-gray-900 text-[14px] leading-tight truncate">Angga Sura Sendana</h3>
+                            <div class="chip-compact shrink-0 bg-green-100 text-green-700 border-transparent">
                                 <i class="fa-solid fa-location-dot text-[8px]"></i> RW 11
                             </div>
                         </div>
-                        <p class="text-[11px] text-[var(--ios-gray-500)] font-medium flex items-center gap-1.5 mt-1">
-                            <i class="fa-regular fa-id-card text-[var(--ios-gray-400)]"></i> 3204320305940004
+                        <p class="text-[11px] text-gray-500 font-medium flex items-center gap-1.5 mt-1">
+                            <i class="fa-regular fa-id-card text-gray-400"></i> 3204320305940004
                         </p>
                     </div>
                 </div>
                 
-                <div class="info-row pt-2 border-t border-[var(--ios-gray-200)] mt-1">
-                    <div class="date-badge bg-[var(--ios-gray-100)] border-[var(--ios-gray-200)]">
-                        <i class="fa-regular fa-calendar-check text-[var(--ios-green)] text-[10px]"></i>
-                        <span class="text-[10px] text-[var(--ios-gray-600)] font-bold whitespace-nowrap">25 Ags 2025</span>
+                <div class="info-row pt-2 border-t border-gray-100 mt-1">
+                    <div class="date-badge bg-gray-100 border-gray-200">
+                        <i class="fa-regular fa-calendar-check text-green-600 text-[10px]"></i>
+                        <span class="text-[10px] text-gray-600 font-bold whitespace-nowrap">25 Ags 2025</span>
                     </div>
                     <div class="flex gap-1.5">
-                        <button aria-label="SPM" onclick="location.href='spm-menu.html'" class="btn-compact bg-[rgba(52,199,89,0.1)] text-[var(--ios-green)] hover:bg-[rgba(52,199,89,0.2)] focus:outline-none focus:ring-2 focus:ring-[var(--ios-green)] focus:ring-offset-2">
+                        <button aria-label="SPM" onclick="location.href='spm-menu.html'" class="bg-[#007AFF] hover:bg-[#0051B3] active:bg-[#004099] text-white font-semibold py-1.5 px-3 rounded-full text-xs shadow-sm transition-all">
                             <i class="fa-solid fa-notes-medical"></i> SPM
                         </button>
-                        <button aria-label="Detail" class="btn-compact bg-transparent text-[var(--ios-gray-600)] border border-[var(--ios-gray-200)] hover:bg-[var(--ios-gray-100)] focus:outline-none focus:ring-2 focus:ring-[var(--ios-gray-400)] focus:ring-offset-2">
+                        <button aria-label="Detail" class="bg-transparent text-[#007AFF] font-semibold py-1.5 px-3 rounded-full text-xs border border-[#007AFF]/30 hover:bg-[#007AFF]/5 active:bg-[#007AFF]/10 transition-all">
                             <i class="fa-regular fa-eye"></i> Detail
                         </button>
                     </div>
@@ -334,32 +334,32 @@
             </div>
 
             <!-- Card 2 -->
-            <div class="pro-card-compact stagger-2">
+            <div class="bg-white/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/5 border border-white/20 p-4 transition-all stagger-2">
                 <div class="flex gap-3 items-start">
                     <div class="avatar-compact">AO</div>
                     <div class="flex-1 min-w-0">
                         <div class="flex justify-between items-start gap-2">
-                            <h3 class="font-bold text-[var(--ios-gray-900)] text-[14px] leading-tight truncate">Atang Oktaviana</h3>
-                            <div class="chip-compact shrink-0 bg-[rgba(52,199,89,0.1)] text-[var(--ios-green)] border-transparent">
+                            <h3 class="font-bold text-gray-900 text-[14px] leading-tight truncate">Atang Oktaviana</h3>
+                            <div class="chip-compact shrink-0 bg-green-100 text-green-700 border-transparent">
                                 <i class="fa-solid fa-location-dot text-[8px]"></i> RW 11
                             </div>
                         </div>
-                        <p class="text-[11px] text-[var(--ios-gray-500)] font-medium flex items-center gap-1.5 mt-1">
-                            <i class="fa-regular fa-id-card text-[var(--ios-gray-400)]"></i> 3204320432030594
+                        <p class="text-[11px] text-gray-500 font-medium flex items-center gap-1.5 mt-1">
+                            <i class="fa-regular fa-id-card text-gray-400"></i> 3204320432030594
                         </p>
                     </div>
                 </div>
                 
-                <div class="info-row pt-2 border-t border-[var(--ios-gray-200)] mt-1">
-                    <div class="date-badge bg-[var(--ios-gray-100)] border-[var(--ios-gray-200)]">
-                        <i class="fa-regular fa-calendar-check text-[var(--ios-green)] text-[10px]"></i>
-                        <span class="text-[10px] text-[var(--ios-gray-600)] font-bold whitespace-nowrap">26 Ags 2025</span>
+                <div class="info-row pt-2 border-t border-gray-100 mt-1">
+                    <div class="date-badge bg-gray-100 border-gray-200">
+                        <i class="fa-regular fa-calendar-check text-green-600 text-[10px]"></i>
+                        <span class="text-[10px] text-gray-600 font-bold whitespace-nowrap">26 Ags 2025</span>
                     </div>
                     <div class="flex gap-1.5">
-                        <button aria-label="Hadir" onclick="location.href='tambah-kunjungan.html'" class="btn-compact bg-[rgba(52,199,89,0.1)] text-[var(--ios-green)] hover:bg-[rgba(52,199,89,0.2)] focus:outline-none focus:ring-2 focus:ring-[var(--ios-green)] focus:ring-offset-2">
+                        <button aria-label="Hadir" onclick="location.href='tambah-kunjungan.html'" class="bg-[#007AFF] hover:bg-[#0051B3] active:bg-[#004099] text-white font-semibold py-1.5 px-3 rounded-full text-xs shadow-sm transition-all">
                             <i class="fa-solid fa-hand-holding-hand"></i> Hadir
                         </button>
-                        <button aria-label="Detail" class="btn-compact bg-transparent text-[var(--ios-gray-600)] border border-[var(--ios-gray-200)] hover:bg-[var(--ios-gray-100)] focus:outline-none focus:ring-2 focus:ring-[var(--ios-gray-400)] focus:ring-offset-2">
+                        <button aria-label="Detail" class="bg-transparent text-[#007AFF] font-semibold py-1.5 px-3 rounded-full text-xs border border-[#007AFF]/30 hover:bg-[#007AFF]/5 active:bg-[#007AFF]/10 transition-all">
                             <i class="fa-regular fa-eye"></i> Detail
                         </button>
                     </div>
@@ -367,32 +367,32 @@
             </div>
             
             <!-- Card 3 -->
-            <div class="pro-card-compact stagger-3">
+            <div class="bg-white/90 backdrop-blur-xl rounded-2xl shadow-lg shadow-black/5 border border-white/20 p-4 transition-all stagger-3">
                 <div class="flex gap-3 items-start">
                     <div class="avatar-compact">SM</div>
                     <div class="flex-1 min-w-0">
                         <div class="flex justify-between items-start gap-2">
-                            <h3 class="font-bold text-[var(--ios-gray-900)] text-[14px] leading-tight truncate">Siti Maimunah</h3>
-                            <div class="chip-compact shrink-0 bg-[rgba(52,199,89,0.1)] text-[var(--ios-green)] border-transparent">
+                            <h3 class="font-bold text-gray-900 text-[14px] leading-tight truncate">Siti Maimunah</h3>
+                            <div class="chip-compact shrink-0 bg-green-100 text-green-700 border-transparent">
                                 <i class="fa-solid fa-location-dot text-[8px]"></i> RW 11
                             </div>
                         </div>
-                        <p class="text-[11px] text-[var(--ios-gray-500)] font-medium flex items-center gap-1.5 mt-1">
-                            <i class="fa-regular fa-id-card text-[var(--ios-gray-400)]"></i> 3204320432030612
+                        <p class="text-[11px] text-gray-500 font-medium flex items-center gap-1.5 mt-1">
+                            <i class="fa-regular fa-id-card text-gray-400"></i> 3204320432030612
                         </p>
                     </div>
                 </div>
                 
-                <div class="info-row pt-2 border-t border-[var(--ios-gray-200)] mt-1">
-                    <div class="date-badge bg-[var(--ios-gray-100)] border-[var(--ios-gray-200)]">
-                        <i class="fa-regular fa-calendar-check text-[var(--ios-green)] text-[10px]"></i>
-                        <span class="text-[10px] text-[var(--ios-gray-600)] font-bold whitespace-nowrap">27 Ags 2025</span>
+                <div class="info-row pt-2 border-t border-gray-100 mt-1">
+                    <div class="date-badge bg-gray-100 border-gray-200">
+                        <i class="fa-regular fa-calendar-check text-green-600 text-[10px]"></i>
+                        <span class="text-[10px] text-gray-600 font-bold whitespace-nowrap">27 Ags 2025</span>
                     </div>
                     <div class="flex gap-1.5">
-                        <button aria-label="SPM" onclick="location.href='spm-menu.html'" class="btn-compact bg-[rgba(52,199,89,0.1)] text-[var(--ios-green)] hover:bg-[rgba(52,199,89,0.2)] focus:outline-none focus:ring-2 focus:ring-[var(--ios-green)] focus:ring-offset-2">
+                        <button aria-label="SPM" onclick="location.href='spm-menu.html'" class="bg-[#007AFF] hover:bg-[#0051B3] active:bg-[#004099] text-white font-semibold py-1.5 px-3 rounded-full text-xs shadow-sm transition-all">
                             <i class="fa-solid fa-notes-medical"></i> SPM
                         </button>
-                        <button aria-label="Detail" class="btn-compact bg-transparent text-[var(--ios-gray-600)] border border-[var(--ios-gray-200)] hover:bg-[var(--ios-gray-100)] focus:outline-none focus:ring-2 focus:ring-[var(--ios-gray-400)] focus:ring-offset-2">
+                        <button aria-label="Detail" class="bg-transparent text-[#007AFF] font-semibold py-1.5 px-3 rounded-full text-xs border border-[#007AFF]/30 hover:bg-[#007AFF]/5 active:bg-[#007AFF]/10 transition-all">
                             <i class="fa-regular fa-eye"></i> Detail
                         </button>
                     </div>
