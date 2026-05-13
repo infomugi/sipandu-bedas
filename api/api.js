@@ -849,21 +849,22 @@ app.get('/api/v1/riwayat/:id', async (req, res) => {
         // 1. Get fundamental pengajuan info
         const pengajuanQuery = `
             SELECT p.*, k.no_kk, u.nama_lengkap AS nama_kader,
-                   CASE 
-                     WHEN p.jenis_spm = 'sosial' THEN (SELECT nama_sasaran FROM spm_sosial WHERE id = p.ref_id)
-                     WHEN p.jenis_spm = 'pendidikan' THEN (SELECT ak.nama_lengkap FROM spm_pendidikan sp JOIN anggota_keluarga ak ON ak.id = sp.anggota_id WHERE sp.id = p.ref_id)
-                     WHEN p.jenis_spm = 'kesehatan' THEN (SELECT ak.nama_lengkap FROM spm_kesehatan sk JOIN anggota_keluarga ak ON ak.id = sk.anggota_id WHERE sk.id = p.ref_id)
-                     ELSE (SELECT ak.nama_lengkap FROM anggota_keluarga ak WHERE ak.keluarga_id = p.keluarga_id AND ak.status_keluarga = 'kepala_keluarga' LIMIT 1)
-                   END AS nama_sasaran,
-                   CASE
-                     WHEN p.jenis_spm = 'sosial' THEN (SELECT nik_sasaran FROM spm_sosial WHERE id = p.ref_id)
-                     WHEN p.jenis_spm = 'pendidikan' THEN (SELECT ak.nik FROM spm_pendidikan sp JOIN anggota_keluarga ak ON ak.id = sp.anggota_id WHERE sp.id = p.ref_id)
-                     WHEN p.jenis_spm = 'kesehatan' THEN (SELECT ak.nik FROM spm_kesehatan sk JOIN anggota_keluarga ak ON ak.id = sk.anggota_id WHERE sk.id = p.ref_id)
-                     ELSE (SELECT ak.nik FROM anggota_keluarga ak WHERE ak.keluarga_id = p.keluarga_id AND ak.status_keluarga = 'kepala_keluarga' LIMIT 1)
-                   END AS nik_sasaran
+                   sasaran.nama_sasaran, sasaran.nik_sasaran
             FROM pengajuan_spm p
             LEFT JOIN keluarga k ON k.id = p.keluarga_id
             LEFT JOIN users u ON u.id = p.kader_id
+            -- ⚡ Bolt Optimization: Replaced 8 repetitive correlated subqueries in the SELECT clause
+            -- with a single LEFT JOIN LATERAL containing UNION ALL. This reduces query parsing overhead
+            -- and theoretical time complexity from O(N * 8) to O(N) by resolving target attributes exactly once.
+            LEFT JOIN LATERAL (
+                SELECT nama_sasaran, nik_sasaran FROM spm_sosial WHERE id = p.ref_id AND p.jenis_spm = 'sosial'
+                UNION ALL
+                SELECT ak.nama_lengkap AS nama_sasaran, ak.nik AS nik_sasaran FROM spm_pendidikan sp JOIN anggota_keluarga ak ON ak.id = sp.anggota_id WHERE sp.id = p.ref_id AND p.jenis_spm = 'pendidikan'
+                UNION ALL
+                SELECT ak.nama_lengkap AS nama_sasaran, ak.nik AS nik_sasaran FROM spm_kesehatan sk JOIN anggota_keluarga ak ON ak.id = sk.anggota_id WHERE sk.id = p.ref_id AND p.jenis_spm = 'kesehatan'
+                UNION ALL
+                SELECT ak.nama_lengkap AS nama_sasaran, ak.nik AS nik_sasaran FROM anggota_keluarga ak WHERE ak.keluarga_id = p.keluarga_id AND ak.status_keluarga = 'kepala_keluarga' AND (p.jenis_spm NOT IN ('sosial', 'pendidikan', 'kesehatan') OR p.jenis_spm IS NULL) LIMIT 1
+            ) sasaran ON true
             WHERE p.id = $1 AND p.deleted_at IS NULL
         `;
         
