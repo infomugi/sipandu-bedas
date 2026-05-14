@@ -847,23 +847,24 @@ app.get('/api/v1/riwayat/:id', async (req, res) => {
         const { id } = req.params;
         
         // 1. Get fundamental pengajuan info
+        // ⚡ Bolt Optimization: Replaced 8 repetitive subqueries inside CASE statements with a single
+        // LEFT JOIN LATERAL containing a UNION ALL. This allows PostgreSQL to evaluate the polymorphic
+        // relations exactly once per row and fetch both fields concurrently, eliminating redundant table scans.
         const pengajuanQuery = `
             SELECT p.*, k.no_kk, u.nama_lengkap AS nama_kader,
-                   CASE 
-                     WHEN p.jenis_spm = 'sosial' THEN (SELECT nama_sasaran FROM spm_sosial WHERE id = p.ref_id)
-                     WHEN p.jenis_spm = 'pendidikan' THEN (SELECT ak.nama_lengkap FROM spm_pendidikan sp JOIN anggota_keluarga ak ON ak.id = sp.anggota_id WHERE sp.id = p.ref_id)
-                     WHEN p.jenis_spm = 'kesehatan' THEN (SELECT ak.nama_lengkap FROM spm_kesehatan sk JOIN anggota_keluarga ak ON ak.id = sk.anggota_id WHERE sk.id = p.ref_id)
-                     ELSE (SELECT ak.nama_lengkap FROM anggota_keluarga ak WHERE ak.keluarga_id = p.keluarga_id AND ak.status_keluarga = 'kepala_keluarga' LIMIT 1)
-                   END AS nama_sasaran,
-                   CASE
-                     WHEN p.jenis_spm = 'sosial' THEN (SELECT nik_sasaran FROM spm_sosial WHERE id = p.ref_id)
-                     WHEN p.jenis_spm = 'pendidikan' THEN (SELECT ak.nik FROM spm_pendidikan sp JOIN anggota_keluarga ak ON ak.id = sp.anggota_id WHERE sp.id = p.ref_id)
-                     WHEN p.jenis_spm = 'kesehatan' THEN (SELECT ak.nik FROM spm_kesehatan sk JOIN anggota_keluarga ak ON ak.id = sk.anggota_id WHERE sk.id = p.ref_id)
-                     ELSE (SELECT ak.nik FROM anggota_keluarga ak WHERE ak.keluarga_id = p.keluarga_id AND ak.status_keluarga = 'kepala_keluarga' LIMIT 1)
-                   END AS nik_sasaran
+                   s.nama_sasaran, s.nik_sasaran
             FROM pengajuan_spm p
             LEFT JOIN keluarga k ON k.id = p.keluarga_id
             LEFT JOIN users u ON u.id = p.kader_id
+            LEFT JOIN LATERAL (
+                SELECT nama_sasaran, nik_sasaran FROM spm_sosial WHERE id = p.ref_id AND p.jenis_spm = 'sosial'
+                UNION ALL
+                SELECT ak.nama_lengkap AS nama_sasaran, ak.nik AS nik_sasaran FROM spm_pendidikan sp JOIN anggota_keluarga ak ON ak.id = sp.anggota_id WHERE sp.id = p.ref_id AND p.jenis_spm = 'pendidikan'
+                UNION ALL
+                SELECT ak.nama_lengkap AS nama_sasaran, ak.nik AS nik_sasaran FROM spm_kesehatan sk JOIN anggota_keluarga ak ON ak.id = sk.anggota_id WHERE sk.id = p.ref_id AND p.jenis_spm = 'kesehatan'
+                UNION ALL
+                (SELECT ak.nama_lengkap AS nama_sasaran, ak.nik AS nik_sasaran FROM anggota_keluarga ak WHERE ak.keluarga_id = p.keluarga_id AND ak.status_keluarga = 'kepala_keluarga' AND p.jenis_spm NOT IN ('sosial', 'pendidikan', 'kesehatan') LIMIT 1)
+            ) s ON true
             WHERE p.id = $1 AND p.deleted_at IS NULL
         `;
         
