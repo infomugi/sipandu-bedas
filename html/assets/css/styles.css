@@ -1473,3 +1473,121 @@ body {
 .ios-slider::-webkit-slider-thumb:hover {
   transform: scale(1.1);
 }
+/* ===================================
+   iOS 17 GLOBAL OVERRIDES
+   =================================== */
+
+/* iOS Cards with Glassmorphism */
+.card, .pro-card, .menu-card, .spm-card, .family-card, .info-box, .ios-card, .login-bottom-card, .stat-card {
+    background: rgba(255, 255, 255, 0.9) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+
+/* iOS Primary Buttons */
+.btn-primary, .ios-btn-primary, .btn-connect {
+    background-color: var(--ios-blue, #007AFF) !important;
+    background-image: none !important;
+    color: white !important;
+    font-weight: 600 !important;
+    padding: 1rem 2rem !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 10px 15px -3px rgba(0, 122, 255, 0.3) !important;
+    border: none !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+.btn-primary:hover, .ios-btn-primary:hover, .btn-connect:hover {
+    background-color: #0051B3 !important;
+}
+.btn-primary:active, .ios-btn-primary:active, .btn-connect:active {
+    background-color: #004099 !important;
+    transform: scale(0.95) !important;
+}
+
+/* iOS Form Inputs */
+.form-input, .auth-form-input, .ios-input {
+    width: 100% !important;
+    padding: 1rem 1.5rem !important;
+    background-color: rgba(255, 255, 255, 0.8) !important;
+    border-radius: 16px !important;
+    border: 1px solid var(--ios-gray-200, #E5E5EA) !important;
+    outline: none !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    font-family: inherit !important;
+}
+.form-input:focus, .auth-form-input:focus, .ios-input:focus {
+    border-color: var(--ios-blue, #007AFF) !important;
+    box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.2) !important;
+    background-color: white !important;
+}
+
+/* iOS Toggles */
+.toggle-switch {
+    width: 3rem !important;
+    height: 1.75rem !important;
+    background-color: var(--ios-gray-300, #D1D1D6) !important;
+    border-radius: 9999px !important;
+    position: relative !important;
+    cursor: pointer !important;
+    transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+.toggle-switch.active {
+    background-color: var(--ios-green, #34C759) !important;
+}
+.toggle-switch::after {
+    content: "" !important;
+    position: absolute !important;
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+    background-color: white !important;
+    border-radius: 9999px !important;
+    top: 0.125rem !important;
+    left: 0.125rem !important;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2) !important;
+}
+.toggle-switch.active::after {
+    transform: translateX(1.25rem) !important;
+}
+
+/* Dark Mode Overrides */
+@media (prefers-color-scheme: dark) {
+    body {
+        background-color: #000000 !important;
+        color: white !important;
+    }
+    .card, .pro-card, .menu-card, .spm-card, .family-card, .info-box, .ios-card, .login-bottom-card, .stat-card {
+        background: rgba(28, 28, 30, 0.9) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    }
+    .form-input, .auth-form-input, .ios-input {
+        background-color: rgba(44, 44, 46, 0.8) !important;
+        border-color: #3A3A3C !important;
+        color: white !important;
+    }
+    .form-input:focus, .auth-form-input:focus, .ios-input:focus {
+        background-color: #2C2C2E !important;
+    }
+    .header-premium, .ios-nav-bar, .header-white, .header-white-nav {
+        background: rgba(28, 28, 30, 0.9) !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+        color: white !important;
+    }
+    .bottom-nav {
+        background: rgba(28, 28, 30, 0.85) !important;
+        border-top: 0.5px solid rgba(255, 255, 255, 0.1) !important;
+    }
+    .nav-item {
+        color: #8E8E93 !important;
+    }
+    .nav-item.active {
+        color: var(--ios-blue, #0A84FF) !important;
+    }
+    .nav-item.active i {
+        color: var(--ios-blue, #0A84FF) !important;
+    }
+}
