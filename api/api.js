@@ -136,7 +136,8 @@ app.get('/api/dashboard', async (req, res) => {
             pool.query('SELECT COUNT(*) FROM pengajuan_spm WHERE kader_id=$1 AND status=\'menunggu_validasi_desa\' AND deleted_at IS NULL', [kader_id]),
             pool.query(
                 `SELECT jenis_spm, COUNT(*) AS total FROM pengajuan_spm
-                 WHERE kader_id=$1 AND EXTRACT(MONTH FROM created_at)=$2 AND EXTRACT(YEAR FROM created_at)=$3 AND deleted_at IS NULL
+                 -- ⚡ Bolt Optimization: Using sargable MAKE_DATE instead of EXTRACT() to allow index usage on created_at
+                 WHERE kader_id=$1 AND created_at >= MAKE_DATE($3::int, $2::int, 1) AND created_at < MAKE_DATE($3::int, $2::int, 1) + INTERVAL '1 month' AND deleted_at IS NULL
                  GROUP BY jenis_spm`, [kader_id, bulan, tahun]
             )
         ]);
@@ -1100,8 +1101,8 @@ app.get('/api/laporan/dashboard', async (req, res) => {
             pool.query(
                 `SELECT jenis_spm, status, COUNT(*) AS total FROM pengajuan_spm p
                  WHERE 1=1 ${filterKader}
-                 AND EXTRACT(MONTH FROM p.created_at)=$${1+offset}
-                 AND EXTRACT(YEAR  FROM p.created_at)=$${2+offset}
+                 -- ⚡ Bolt Optimization: Using sargable MAKE_DATE instead of EXTRACT() to allow index usage on created_at
+                 AND p.created_at >= MAKE_DATE($${2+offset}::int, $${1+offset}::int, 1) AND p.created_at < MAKE_DATE($${2+offset}::int, $${1+offset}::int, 1) + INTERVAL '1 month'
                  GROUP BY jenis_spm, status ORDER BY jenis_spm`, p
             ),
             pool.query(
@@ -1166,8 +1167,8 @@ app.get('/api/laporan/gizi', async (req, res) => {
              JOIN anggota_keluarga a ON a.id=sk.anggota_id AND a.deleted_at IS NULL
              JOIN keluarga k         ON k.id=sk.keluarga_id AND k.deleted_at IS NULL
              WHERE sk.jenis_sasaran='balita' AND sk.deleted_at IS NULL
-             AND EXTRACT(MONTH FROM sk.tgl_pelayanan)=$1
-             AND EXTRACT(YEAR  FROM sk.tgl_pelayanan)=$2
+             -- ⚡ Bolt Optimization: Using sargable MAKE_DATE instead of EXTRACT() to allow index usage on tgl_pelayanan
+             AND sk.tgl_pelayanan >= MAKE_DATE($2::int, $1::int, 1) AND sk.tgl_pelayanan < MAKE_DATE($2::int, $1::int, 1) + INTERVAL '1 month'
              ${kader_id ? 'AND sk.kader_id=$3' : ''}
              ORDER BY sk.status_kms, a.nama_lengkap`, p
         );
