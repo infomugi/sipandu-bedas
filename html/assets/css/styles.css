@@ -1473,3 +1473,22 @@ body {
 .ios-slider::-webkit-slider-thumb:hover {
   transform: scale(1.1);
 }
+
+/* ====== Added for iOS 17 Transformation ====== */
+
+@keyframes iosFadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes iosSlideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Smooth transitions for all interactive elements */
+* {
+  transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow, transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 200ms;
+}
